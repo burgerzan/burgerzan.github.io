@@ -48,14 +48,16 @@
     });
   }
   /* Звуки: играют только после нажатия, поэтому браузер не спрашивает разрешений. */
-  const PET_SOUNDS = ['squeak', 'squish-1', 'squish-2'];
-  const PETS_TO_EXPLODE = 10; // поглаживаний подряд до взрыва
-  const PET_PAUSE = 2000;     // пауза в мс, после которой счёт начинается заново
+  const PET_SOUNDS = { 'V2': 'squeak', 'Minos Prime': 'squish' };
+  // Каждое поглаживание даёт +1, каждую секунду накопленное убывает на HEAT_LOSS.
+  // Взрыв наступает только от частых нажатий: медленно гладить можно бесконечно.
+  const HEAT_TO_EXPLODE = 20;
+  const HEAT_LOSS = 2.5;
   const EXPLOSION_TIME = 1300; // как у .pet-explosion в design.css
   const sounds = {};
-  let audio = null, lastSound = '';
+  let audio = null;
   function preloadSounds() {
-    [...PET_SOUNDS, 'explosion'].forEach(name => {
+    [...Object.values(PET_SOUNDS), 'explosion'].forEach(name => {
       sounds[name] = fetch(`assets/sounds/${name}.mp3`)
         .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
       sounds[name].catch(() => console.warn('Звук недоступен:', name));
@@ -83,12 +85,6 @@
       source.start();
     }).catch(() => {});
   }
-  // Каждый раз другой звук и немного другая высота, чтобы не надоедало.
-  function playPetSound() {
-    const choices = PET_SOUNDS.filter(name => name !== lastSound);
-    lastSound = choices[Math.floor(Math.random() * choices.length)];
-    playSound(lastSound, 0.45 + Math.random() * 0.15, 0.85 + Math.random() * 0.35);
-  }
   // Live-page interaction only: the editor keeps its ordinary draggable images.
   function enablePetting(layer, model) {
     const targets = model.items.filter(item => /^(v2-v2-ultrakill|minos-prime-plush)/i.test(item.name));
@@ -100,14 +96,14 @@
       img.setAttribute('role', 'button');
       img.setAttribute('tabindex', '0');
       img.setAttribute('aria-label', 'Погладить ' + name);
-      let timer, hand, pets = 0, lastPet = 0, exploding = false;
+      let timer, hand, heat = 0, lastPet = 0, exploding = false;
       const stop = () => {
         clearTimeout(timer);
         hand?.remove();
         img.classList.remove('is-petted');
       };
       const explode = () => {
-        exploding = true; pets = 0;
+        exploding = true; heat = 0;
         stop();
         const boom = document.createElement('div'), width = img.offsetWidth * 2.2, height = width * 1.5;
         boom.className = 'pet-explosion';
@@ -131,10 +127,10 @@
         if (exploding) return;
         unlockAudio();
         const now = Date.now();
-        pets = now - lastPet > PET_PAUSE ? 1 : pets + 1;
+        heat = Math.max(0, heat - (now - lastPet) / 1000 * HEAT_LOSS) + 1;
         lastPet = now;
-        if (pets >= PETS_TO_EXPLODE) { explode(); return; }
-        playPetSound();
+        if (heat >= HEAT_TO_EXPLODE) { explode(); return; }
+        playSound(PET_SOUNDS[name], 0.55, 0.95 + Math.random() * 0.1);
         stop();
         hand = document.createElement('img');
         hand.className = 'pet-hand';
