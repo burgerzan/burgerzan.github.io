@@ -50,9 +50,11 @@
   /* Звуки: играют только после нажатия, поэтому браузер не спрашивает разрешений. */
   const PET_SOUNDS = { 'V2': 'squeak', 'Minos Prime': 'squish' };
   // Каждое поглаживание даёт +1, каждую секунду накопленное убывает на HEAT_LOSS.
-  // Взрыв наступает только от частых нажатий: медленно гладить можно бесконечно.
-  const HEAT_TO_EXPLODE = 20;
+  // Взрыв наступает от частых нажатий или если гладить без перерыва LONG_PETTING мс.
+  const HEAT_TO_EXPLODE = 8;
   const HEAT_LOSS = 2.5;
+  const LONG_PETTING = 60000;
+  const PET_BREAK = 3000; // пауза в мс, после которой минута начинается заново
   const EXPLOSION_TIME = 1300; // как у .pet-explosion в design.css
   const sounds = {};
   let audio = null;
@@ -96,14 +98,14 @@
       img.setAttribute('role', 'button');
       img.setAttribute('tabindex', '0');
       img.setAttribute('aria-label', 'Погладить ' + name);
-      let timer, hand, heat = 0, lastPet = 0, exploding = false;
+      let timer, hand, heat = 0, lastPet = 0, petStart = 0, exploding = false;
       const stop = () => {
         clearTimeout(timer);
         hand?.remove();
         img.classList.remove('is-petted');
       };
       const explode = () => {
-        exploding = true; heat = 0;
+        exploding = true; heat = 0; lastPet = 0;
         stop();
         const boom = document.createElement('div'), width = img.offsetWidth * 2.2, height = width * 1.5;
         boom.className = 'pet-explosion';
@@ -128,8 +130,9 @@
         unlockAudio();
         const now = Date.now();
         heat = Math.max(0, heat - (now - lastPet) / 1000 * HEAT_LOSS) + 1;
+        if (now - lastPet > PET_BREAK) petStart = now;
         lastPet = now;
-        if (heat >= HEAT_TO_EXPLODE) { explode(); return; }
+        if (heat >= HEAT_TO_EXPLODE || now - petStart >= LONG_PETTING) { explode(); return; }
         playSound(PET_SOUNDS[name], 0.55, 0.95 + Math.random() * 0.1);
         stop();
         hand = document.createElement('img');
