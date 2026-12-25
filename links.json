@@ -22,38 +22,8 @@
     "linkDescriptions": true,
     "footer": true
   },
-  "social": [
-    {
-      "title": "YouTube",
-      "url": "https://youtube.com/",
-      "icon": "youtube",
-      "order": 1,
-      "enabled": true
-    },
-    {
-      "title": "Telegram",
-      "url": "https://t.me/",
-      "icon": "telegram",
-      "order": 2,
-      "enabled": true
-    },
-    {
-      "title": "GitHub",
-      "url": "https://github.com/",
-      "icon": "github",
-      "order": 3,
-      "enabled": true
-    }
-  ],
+  "social": [],
   "links": [
-    {
-      "title": "YouTube",
-      "url": "https://youtube.com/",
-      "icon": "youtube",
-      "description": "My videos",
-      "order": 1,
-      "enabled": false
-    },
     {
       "title": "TikTok",
       "url": "https://www.tiktok.com/@v2.ultrakill",
@@ -71,44 +41,12 @@
       "enabled": true
     },
     {
-      "title": "Discord",
-      "url": "https://discord.com/",
-      "icon": "discord",
-      "description": "Join my community",
-      "order": 4,
-      "enabled": false
-    },
-    {
       "title": "Telegram",
       "url": "https://t.me/FastFoodfromBurger",
       "icon": "telegram",
       "description": "",
       "order": 5,
       "enabled": true
-    },
-    {
-      "title": "GitHub",
-      "url": "https://github.com/",
-      "icon": "github",
-      "description": "My code",
-      "order": 6,
-      "enabled": false
-    },
-    {
-      "title": "Spotify",
-      "url": "https://open.spotify.com/",
-      "icon": "spotify",
-      "description": "My playlists",
-      "order": 7,
-      "enabled": false
-    },
-    {
-      "title": "My website",
-      "url": "https://example.com/",
-      "icon": "website",
-      "description": "Any custom link",
-      "order": 8,
-      "enabled": false
     },
     {
       "title": "TikTok",

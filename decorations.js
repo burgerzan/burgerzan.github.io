@@ -104,7 +104,14 @@
       render(layer, model, innerWidth <= 600 ? 'mobile' : 'desktop');
       enablePetting(layer, model);
     };
-    draw(); window.addEventListener('resize', draw);
+    draw();
+    // Перерисовка только при смене макета: на телефоне resize срабатывает и при прокрутке.
+    const narrow = window.matchMedia('(max-width: 600px)');
+    let wasNarrow = narrow.matches;
+    window.addEventListener('resize', () => {
+      if (narrow.matches !== wasNarrow) { wasNarrow = narrow.matches; draw(); }
+      else alignCopyright(layer);
+    });
     layer.addEventListener('load', () => alignCopyright(layer), true);
     const observer = new ResizeObserver(() => alignCopyright(layer));
     document.querySelectorAll('.page, .visitor-counter, .footer').forEach(el => observer.observe(el));

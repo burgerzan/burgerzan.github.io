@@ -170,7 +170,6 @@
     return {
       site: {
         lang: /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(lang) ? lang : 'ru',
-        demo: site.demo === true,
         title: str(site.title, 80),
         description: str(site.description, 200)
       },
@@ -349,7 +348,6 @@
 
   function render(cfg) {
     document.documentElement.lang = cfg.site.lang;
-    $('demo-note').hidden = !cfg.site.demo;
 
     const title = cfg.site.title || cfg.profile.name;
     if (title) document.title = title;
