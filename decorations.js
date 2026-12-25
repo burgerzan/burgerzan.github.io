@@ -47,6 +47,48 @@
       img.style.top = (target.top + target.height / 2 - board.top - img.getBoundingClientRect().height / 2) + 'px';
     });
   }
+  /* Звуки: играют только после нажатия, поэтому браузер не спрашивает разрешений. */
+  const PET_SOUNDS = ['squeak', 'squish-1', 'squish-2'];
+  const PETS_TO_EXPLODE = 10; // поглаживаний подряд до взрыва
+  const PET_PAUSE = 2000;     // пауза в мс, после которой счёт начинается заново
+  const EXPLOSION_TIME = 1300; // как у .pet-explosion в design.css
+  const sounds = {};
+  let audio = null, lastSound = '';
+  function preloadSounds() {
+    [...PET_SOUNDS, 'explosion'].forEach(name => {
+      sounds[name] = fetch(`assets/sounds/${name}.mp3`)
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
+      sounds[name].catch(() => console.warn('Звук недоступен:', name));
+    });
+    new Image().src = 'assets/explosion.png';
+  }
+  function unlockAudio() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    if (!audio) {
+      audio = new Context();
+      Object.keys(sounds).forEach(name => {
+        sounds[name] = sounds[name].then(data => new Promise((ok, fail) => audio.decodeAudioData(data, ok, fail)));
+        sounds[name].catch(() => {});
+      });
+    }
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  }
+  function playSound(name, volume, rate) {
+    if (!audio || !sounds[name]) return;
+    sounds[name].then(buffer => {
+      const source = audio.createBufferSource(), gain = audio.createGain();
+      source.buffer = buffer; source.playbackRate.value = rate; gain.gain.value = volume;
+      source.connect(gain).connect(audio.destination);
+      source.start();
+    }).catch(() => {});
+  }
+  // Каждый раз другой звук и немного другая высота, чтобы не надоедало.
+  function playPetSound() {
+    const choices = PET_SOUNDS.filter(name => name !== lastSound);
+    lastSound = choices[Math.floor(Math.random() * choices.length)];
+    playSound(lastSound, 0.45 + Math.random() * 0.15, 0.85 + Math.random() * 0.35);
+  }
   // Live-page interaction only: the editor keeps its ordinary draggable images.
   function enablePetting(layer, model) {
     const targets = model.items.filter(item => /^(v2-v2-ultrakill|minos-prime-plush)/i.test(item.name));
@@ -58,13 +100,41 @@
       img.setAttribute('role', 'button');
       img.setAttribute('tabindex', '0');
       img.setAttribute('aria-label', 'Погладить ' + name);
-      let timer, hand;
+      let timer, hand, pets = 0, lastPet = 0, exploding = false;
       const stop = () => {
         clearTimeout(timer);
         hand?.remove();
         img.classList.remove('is-petted');
       };
+      const explode = () => {
+        exploding = true; pets = 0;
+        stop();
+        const boom = document.createElement('div'), width = img.offsetWidth * 2.2, height = width * 1.5;
+        boom.className = 'pet-explosion';
+        boom.setAttribute('aria-hidden', 'true');
+        Object.assign(boom.style, {
+          left: (img.offsetLeft + img.offsetWidth / 2 - width / 2) + 'px',
+          top: (img.offsetTop + img.offsetHeight / 2 - height * 0.55) + 'px',
+          width: width + 'px', height: height + 'px'
+        });
+        layer.append(boom);
+        playSound('explosion', 0.6, 0.92 + Math.random() * 0.16);
+        setTimeout(() => img.classList.add('is-exploded'), 230);
+        setTimeout(() => {
+          boom.remove();
+          img.classList.remove('is-exploded');
+          img.classList.add('is-back');
+        }, EXPLOSION_TIME + 300);
+        setTimeout(() => { img.classList.remove('is-back'); exploding = false; }, EXPLOSION_TIME + 700);
+      };
       const pet = () => {
+        if (exploding) return;
+        unlockAudio();
+        const now = Date.now();
+        pets = now - lastPet > PET_PAUSE ? 1 : pets + 1;
+        lastPet = now;
+        if (pets >= PETS_TO_EXPLODE) { explode(); return; }
+        playPetSound();
         stop();
         hand = document.createElement('img');
         hand.className = 'pet-hand';
@@ -98,6 +168,7 @@
   const layer = document.createElement('div'); layer.className = 'decoration-layer'; document.body.append(layer);
   window.decorationLayer = layer;
   if (new URLSearchParams(location.search).has('layout-preview') && window.parent !== window) return;
+  preloadSounds();
   fetch('decorations.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('Не загружен макет'); return r.json(); }).then(raw => {
     const model = validate(raw);
     const draw = () => {

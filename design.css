@@ -94,10 +94,16 @@ body[data-background="animated"] { background-size: 200% 200%; animation: scene-
 @media (prefers-reduced-motion: reduce) { body[data-background="animated"] { animation: none; } }
 .decoration { position: absolute; display: block; height: auto; max-width: none; user-select: none; }
 /* Individual targets receive clicks; the transparent board never blocks links. */
-.pet-target { pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
+.pet-target { pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
 .pet-target:focus-visible { outline: 2px dashed #922f38; outline-offset: 4px; }
 .pet-target.is-petted { animation: pet-squish .4s ease-in-out 5; }
 .pet-hand { position: absolute; height: auto; max-width: none; z-index: 4; pointer-events: none; user-select: none; }
+.pet-target.is-exploded { opacity: 0 !important; }
+.pet-target.is-back { animation: pet-back .4s ease-out; }
+@keyframes pet-back { from { scale: 0; } 70% { scale: 1.12; } to { scale: 1; } }
+/* 17 кадров в ряд; длительность совпадает с EXPLOSION_TIME в decorations.js. */
+.pet-explosion { position: absolute; z-index: 5; pointer-events: none; background: url('assets/explosion.png') 0 0 / 1700% 100% no-repeat; image-rendering: pixelated; animation: pet-explosion 1.3s steps(17) forwards; }
+@keyframes pet-explosion { to { background-position-x: 106.25%; } }
 @keyframes pet-squish {
   0%, 100% { scale: 1 1; }
   50% { scale: 1.08 .88; }
